@@ -24,7 +24,11 @@ scrape_configs:
         labels:
           service: 'prometheus'
 
-  # Will add microservices here in Step 2
-  # - job_name: 'api-gateway'
-  #   static_configs:
-  #     - targets: ['api-gateway:3000']
+  # API Gateway microservice
+  - job_name: 'api-gateway'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['api-gateway:3000']
+        labels:
+          service: 'api-gateway'
+          environment: 'development'
