@@ -1,0 +1,36 @@
+5. Observability Stack for Microservices
+What you build
+
+A full observability pipeline for Dockerized microservices:
+
+Prometheus (metrics)
+
+Grafana (dashboards)
+
+Loki (logs)
+
+Jaeger or Tempo (tracing)
+
+Why this is strong
+
+Observability is mandatory in production
+
+Shows operational maturity
+
+Key features to implement
+
+Custom application metrics
+
+Alerting rules
+
+Distributed tracing
+
+Correlating logs, metrics, and traces
+
+Skills recruiters see
+
+Monitoring & debugging
+
+Kubernetes operations
+
+Production diagnostics

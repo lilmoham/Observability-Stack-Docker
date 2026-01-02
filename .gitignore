@@ -1,0 +1,46 @@
+# Docker volumes and runtime data
+**/prometheus_data/
+**/grafana_data/
+**/loki_data/
+**/tempo_data/
+
+# Application dependencies
+**/node_modules/
+**/__pycache__/
+**/*.pyc
+**/venv/
+**/.venv/
+**/target/
+**/.gradle/
+**/.mvn/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Environment variables
+.env
+.env.local
+*.env
+
+# Logs
+*.log
+**/logs/
+
+# Build artifacts
+**/dist/
+**/build/
+**/*.jar
+**/*.war
+
+# Test coverage
+**/coverage/
+**/.pytest_cache/
+
+# Temporary files
+*.tmp
+.temp/

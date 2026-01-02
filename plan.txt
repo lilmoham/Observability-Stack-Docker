@@ -1,0 +1,105 @@
+Research observability stack implementation
+
+## Plan: Production-Ready Observability Stack for Microservices
+
+Build a complete, industry-standard observability platform using Prometheus, Grafana, Loki, and Tempo with 4 instrumented 
+microservices demonstrating real distributed system patterns and full correlation between metrics, logs, and traces.
+
+### Steps
+
+#### **1. Foundation Setup (Docker Infrastructure)**
+Set up Docker Compose with two networks (observability-net and app-net). Deploy Prometheus (port 9090) and Grafana (port 3000) 
+with persistent volumes for data retention. Create docker-compose.yml with service definitions, health checks, and resource limits.
+
+#### **2. Build First Instrumented Microservice (API Gateway)**
+Create api-gateway/ service using Node.js/Express. Implement `/metrics` endpoint using `prom-client` library exposing RED metrics 
+(http_requests_total counter, http_request_duration_seconds histogram, active_connections gauge). Add basic endpoints: 
+`GET /health`, `GET /api/users/:id`, `POST /api/orders`. Configure prometheus.yml to scrape api-gateway:3000/metrics with 15s interval.
+
+#### **3. Create Service Dashboards & Alerts**
+Build grafana/dashboards/api-gateway.json displaying request rate (rate(http_requests_total[5m])), error rate percentage, 
+and latency percentiles (p50, p95, p99) using histogram_quantile. Create prometheus/alerts.yml with HighErrorRate (>5% for 5m), 
+HighLatency (p95 > 1s for 10m), and ServiceDown (up == 0 for 1m) alerts with severity labels.
+
+#### **4. Build Additional Microservices with Inter-Service Communication**
+Create three more services: user-service/ (Python/Flask + PostgreSQL for auth), order-service/ 
+(Go with calls to user-service and product-service), product-service/ (Node.js + Redis cache). 
+Implement HTTP client instrumentation to track outbound request metrics. Add database connection pool metrics 
+(db_connections_active, db_query_duration_seconds) and cache metrics (cache_hits_total, cache_misses_total).
+
+#### **5. Implement Structured Logging Pipeline**
+Deploy Loki (port 3100) and Promtail in docker-compose.yml. Configure all services to output JSON logs with fields: 
+timestamp, level, service, trace_id, span_id, message, and contextual metadata. Set up promtail/config.yml with docker_sd_configs 
+to auto-discover containers, extract JSON fields via pipeline_stages, and ship to Loki. Configure Loki labels 
+(service, level, environment only - avoid high cardinality).
+
+#### **6. Implement Distributed Tracing with OpenTelemetry**
+Deploy Tempo (port 3200) configured for OTLP receivers and local storage in tempo/config.yml. Add OpenTelemetry SDK to each service
+with auto-instrumentation: `@opentelemetry/auto-instrumentations-node` for Node.js, `opentelemetry-instrumentation` for Python, 
+OpenTelemetry Go SDK for Go. Configure OTLP exporters pointing to tempo:4317. Inject trace_id and span_id into all log statements 
+for correlation.
+
+#### **7. Configure Full Observability Correlation**
+In grafana/datasources/, configure Loki with derivedFields linking trace_id regex to Tempo, and Tempo with tracesToLogs pointing to 
+Loki filtered by trace_id. Add Prometheus exemplars support in service metrics to link to traces. 
+Create grafana/dashboards/overview.json with: service dependency graph, overall RED metrics across all services, active alerts panel, 
+and quick links to trace search and log explorer.
+
+#### **8. Add Alerting & Runbooks**
+Deploy Alertmanager in docker-compose.yml and configure alertmanager/config.yml with routing rules: 
+critical alerts → console output (simulate PagerDuty), warnings → logged to file (simulate Slack). Create runbooks/ directory with 
+markdown files for each alert type containing diagnostic queries, investigation steps using Grafana, and common resolution procedures. 
+Add runbook URLs to alert annotations.
+
+#### **9. Demonstrate Failure Scenarios & Diagnostics**
+Create scenarios/ scripts to simulate production issues: high latency (add artificial delay to order-service database queries), 
+error spike (return 500 errors from product-service at 20% rate), service failure (stop user-service container). For each scenario, 
+document investigation workflow in docs/investigation-guide.md: alert fires → check metrics dashboard → identify exemplar → view 
+trace in Tempo → click slow span → jump to correlated logs → identify root cause.
+
+#### **10. Add Business Metrics & Advanced Features**
+Implement custom business metrics: orders_created_total, revenue_total{currency}, user_signups_total, inventory_updates_total. 
+Create grafana/dashboards/business-metrics.json showing business KPIs. Add load-testing/ using k6 or Apache Bench to generate 
+realistic traffic patterns. Configure data retention: Prometheus 30d, Loki 31d (744h), Tempo 14d (336h) in respective configs.
+
+#### **11. Production Hardening & Documentation**
+Enable Grafana authentication in grafana.ini with admin credentials. Add resource limits (memory, CPU) to all containers in 
+docker-compose.yml. Create docker-compose.prod.yml with production configurations: external volumes, restart policies, 
+TLS certificates. Write comprehensive README.md covering architecture diagram, quickstart commands, dashboard access URLs, 
+troubleshooting guide, and migration path to Kubernetes. Add ARCHITECTURE.md documenting service flow, data retention strategy, 
+and scaling considerations.
+
+#### **12. Create Kubernetes Migration Path (Optional Enhancement)**
+Create k8s/ directory with manifests: deploy Prometheus Operator, configure ServiceMonitor CRDs for automatic service discovery, 
+deploy Loki with S3/MinIO backend, deploy Tempo with object storage, and configure Grafana with persistent volume claims. 
+Add docs/k8s-migration.md comparing Docker Compose vs Kubernetes approaches and migration checklist.
+
+### Further Considerations
+
+1. **Deployment Strategy**: Start with Docker Compose for faster iteration and easier debugging. 
+Design services with environment variables and config files to enable seamless Kubernetes migration later. 
+Would you prefer to focus on Docker Compose initially, or go directly to Kubernetes for production-grade complexity?
+
+2. **Technology Stack for Services**: Recommended diverse stack (Node.js for API Gateway, Python for User Service, 
+Go for Order/Product Services) to demonstrate polyglot instrumentation patterns. Alternatively, 
+use a single language (e.g., all Go or all Node.js) for simplicity. Which approach fits your comfort level?
+
+3. **Trace Sampling Strategy**: Full trace collection (100% sampling) vs head-based sampling (e.g., 10%) for high-traffic scenarios. 
+Full collection better demonstrates capabilities but increases Tempo storage. Start with 100% then add sampling configuration later?
+
+4. **Authentication & Security**: Basic Grafana auth sufficient for portfolio, or add OAuth/SSO integration and mTLS between 
+services for enterprise-grade demonstration? Basic auth keeps focus on observability features.
+
+5. **Load Testing Integration**: Include automated load testing with k6 to continuously generate traffic and demonstrate dashboards
+under realistic load, or rely on manual testing via curl/Postman? Automated testing shows more professional approach.
+
+6. **Cost & Performance Metrics**: Add dashboards showing observability stack resource consumption 
+(Prometheus storage size, Loki ingestion rate, Tempo trace volume) to demonstrate operational awareness? 
+This adds "meta-monitoring" which is valuable for platform engineering roles.
+
+---
+
+**This plan provides step-by-step implementation to achieve a portfolio-quality observability stack.
+** Each step builds incrementally with clear validation points. 
+Following this sequence ensures you'll have a production-ready demonstration of monitoring, logging, tracing, and 
+their integration—exactly what SRE/DevOps/Platform Engineering roles require.
