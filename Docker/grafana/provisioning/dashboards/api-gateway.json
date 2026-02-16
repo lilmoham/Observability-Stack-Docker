@@ -1,0 +1,67 @@
+{
+  "uid": "api-gateway",
+  "title": "API Gateway Observability",
+  "schemaVersion": 38,
+  "version": 1,
+  "refresh": "10s",
+  "timezone": "browser",
+  "panels": [
+    {
+        "id": 1,
+        "type": "timeseries",
+        "title": "Request Rate (req/s)",
+        "datasource": {
+            "type": "prometheus",
+            "uid": "PROMETHEUS_DS"
+        },
+        "targets": [
+            {
+            "expr": "sum(rate(http_requests_total[5m]))",
+            "legendFormat": "req/s"
+            }
+        ],
+        "gridPos": { "x": 0, "y": 0, "w": 12, "h": 8 }
+    },
+    {
+        "id": 2,
+        "type": "timeseries",
+        "title": "Error Rate (%)",
+        "datasource": {
+            "type": "prometheus",
+            "uid": "PROMETHEUS_DS"
+        },
+        "targets": [
+            {
+            "expr": "(sum(rate(http_requests_total{status_code=~\"5..\"}[5m])) / sum(rate(http_requests_total[5m]))) * 100",
+            "legendFormat": "error %"
+            }
+        ],
+        "gridPos": { "x": 12, "y": 0, "w": 12, "h": 8 }
+    },
+    {
+        "id": 3,
+        "type": "timeseries",
+        "title": "Request Latency (seconds)",
+        "datasource": {
+            "type": "prometheus",
+            "uid": "PROMETHEUS_DS"
+        },
+        "targets": [
+            {
+            "expr": "histogram_quantile(0.50, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))",
+            "legendFormat": "p50"
+            },
+            {
+            "expr": "histogram_quantile(0.95, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))",
+            "legendFormat": "p95"
+            },
+            {
+            "expr": "histogram_quantile(0.99, sum(rate(http_request_duration_seconds_bucket[5m])) by (le))",
+            "legendFormat": "p99"
+            }
+        ],
+        "gridPos": { "x": 0, "y": 8, "w": 24, "h": 8 }
+    }
+
+  ]
+}

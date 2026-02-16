@@ -39,7 +39,7 @@ const httpRequestDuration = new promClient.Histogram({
 // 3. ACTIVE CONNECTIONS - Gauge for current connections
 const activeConnections = new promClient.Gauge({
   name: 'active_connections',
-  help: 'Number of active connections',
+  help: 'Number of active http connections',
   registers: [register]
 });
 

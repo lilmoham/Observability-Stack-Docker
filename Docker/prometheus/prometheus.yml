@@ -13,7 +13,7 @@ alerting:
 
 # Load rules once and periodically evaluate them
 rule_files:
-  # - "alerts.yml"
+  - "alerts.yml"
 
 # Scrape configurations
 scrape_configs:
@@ -31,4 +31,31 @@ scrape_configs:
       - targets: ['api-gateway:3000']
         labels:
           service: 'api-gateway'
+          environment: 'development'
+
+  # Product Service (Node.js + Redis)
+  - job_name: 'product-service'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['product-service:3002']
+        labels:
+          service: 'product-service'
+          environment: 'development'
+
+  # User Service (Python/Flask + PostgreSQL)
+  - job_name: 'user-service'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['user-service:5000']
+        labels:
+          service: 'user-service'
+          environment: 'development'
+
+  # Order Service (Go)
+  - job_name: 'order-service'
+    scrape_interval: 15s
+    static_configs:
+      - targets: ['order-service:8080']
+        labels:
+          service: 'order-service'
           environment: 'development'
